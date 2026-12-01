@@ -394,7 +394,8 @@ Sources can include ETL metadata in the `meta` field (at either schema or table 
         "etl": {
             "active": true,                          // whether ETL monitors this source
             "backfill_start": "2024-01-01",          // date to start backfilling from (YYYY-MM-DD)
-            "type": "event_count"                    // "event_count" (default) or "run_schedule"
+            "type": "event_count",                   // "event_count" (default) or "run_schedule"
+            "weight": "medium"                       // optional: "small", "medium", or "large"
         },
         "event_datetime": {
             "expr": "event_timestamp"                // expression to extract event datetime
@@ -412,6 +413,19 @@ Sources can include ETL metadata in the `meta` field (at either schema or table 
 
 - **`event_count`** (default): The scheduler queries this source to detect which event dates have new or changed data, then runs downstream models only for those dates. Requires `backfill_start`.
 - **`run_schedule`**: The scheduler runs downstream models on a fixed schedule regardless of data changes. Does not require `backfill_start`.
+
+#### ETL Weight
+
+`meta.etl.weight` is an optional size hint: `"small"`, `"medium"`, or `"large"`. Set it on source `meta.etl` (schema or table level) and on model `meta.etl`. The value is copied into the generated YAML `meta` block and does not change SQL.
+
+```jsonc
+// .model.json
+{
+  "meta": {
+    "etl": { "weight": "large" }
+  }
+}
+```
 
 ### Source Partitions
 
@@ -1165,7 +1179,7 @@ The DJ (Data JSON) Framework uses an ETL scheduler (via Airflow) that determines
 
 1. **Sources with `event_count` ETL type**: The scheduler queries source tables to detect which dates have new or changed rows, then runs only those dates through the downstream model DAG.
 2. **Sources with `run_schedule` ETL type**: The scheduler triggers downstream models on a fixed cron schedule.
-3. **Models inherit their schedule** from their upstream sources — you don't configure scheduling on individual models. The framework traces the DAG back to the source to determine when to run.
+3. **Models inherit their schedule** from their upstream sources — you don't configure scheduling on individual models. The framework traces the DAG back to the source to determine when to run. Models may still set `meta.etl.weight` (`small`, `medium`, or `large`) as a size hint.
 
 ### How the Schedule Flows
 
@@ -1221,6 +1235,7 @@ When adding a new source:
 - `agg`: must be one of `"sum"`, `"count"`, `"min"`, `"max"`, `"hll"`, `"tdigest"`
 - `interval`: must be one of `"day"`, `"hour"`, `"month"`, `"year"`
 - Join `type`: must be one of `"left"`, `"inner"`, `"right"`, `"full"`, `"cross"`
+- `meta.etl.weight`: must be one of `"small"`, `"medium"`, `"large"` (sources and models)
 
 ---
 
@@ -1247,6 +1262,7 @@ The authoritative JSON Schemas for all model and source types live in the `.dj/s
 | `source.schema.json`                        | Top-level source validator                                      |
 | `source.table.schema.json`                  | Source table structure                                          |
 | `source.etl.schema.json`                    | ETL scheduling configuration                                    |
+| `etl.weight.schema.json`                    | ETL weight (`small`, `medium`, `large`) for sources and models |
 | `source.partition.schema.json`              | Partition filter configuration                                  |
 | `source.partition_date.schema.json`         | Partition date configuration                                    |
 | `model.select.col.schema.json`              | Column selection options                                        |

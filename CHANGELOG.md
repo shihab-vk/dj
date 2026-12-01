@@ -1,5 +1,11 @@
 # Change Log
 
+## 2.6.2
+
+### ETL weight
+
+- **`meta.etl.weight` on sources and models** — optional ETL size hint (`small`, `medium`, or `large`). On sources it sits on the existing `meta.etl` block (schema or table level). On models it is `meta.etl.weight`. Invalid values fail schema validation. The value is copied into the generated YAML `meta` block and does not change SQL.
+
 ## 1.7.1
 
 ### Iceberg write strategy update
